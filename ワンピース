@@ -1,0 +1,248 @@
+import React, { useMemo, useRef, useState } from "react";
+import { Camera, ChevronLeft, Edit3, Home, Search, CalendarDays, UserRound, Settings, Check, X, Copy, ShieldAlert } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function BandaiTCGProfileMockApp() {
+  const [screen, setScreen] = useState("profile");
+  const [nickname, setNickname] = useState("PLAYER NAME");
+  const [memberNo, setMemberNo] = useState("0000000029");
+  const [photo, setPhoto] = useState(null);
+  const [draftNickname, setDraftNickname] = useState(nickname);
+  const [draftMemberNo, setDraftMemberNo] = useState(memberNo);
+  const [showSaved, setShowSaved] = useState(false);
+  const fileRef = useRef(null);
+
+  const initials = useMemo(() => {
+    const cleaned = nickname.trim();
+    if (!cleaned) return "?";
+    return cleaned.slice(0, 2).toUpperCase();
+  }, [nickname]);
+
+  const openEdit = () => {
+    setDraftNickname(nickname);
+    setDraftMemberNo(memberNo);
+    setScreen("edit");
+  };
+
+  const saveProfile = () => {
+    setNickname(draftNickname || "PLAYER NAME");
+    setMemberNo(draftMemberNo || "0000000000");
+    setScreen("profile");
+    setShowSaved(true);
+    window.setTimeout(() => setShowSaved(false), 1800);
+  };
+
+  const onImageChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setPhoto(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-slate-100 flex items-center justify-center p-4">
+      <div className="w-full max-w-[390px] h-[820px] bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-slate-200 relative flex flex-col">
+        <Header screen={screen} onBack={() => setScreen("profile")} />
+
+        {showSaved && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2 rounded-full text-sm shadow-lg flex items-center gap-2"
+          >
+            <Check size={16} /> Saved
+          </motion.div>
+        )}
+
+        {screen === "profile" ? (
+          <ProfileScreen
+            nickname={nickname}
+            memberNo={memberNo}
+            photo={photo}
+            initials={initials}
+            onEdit={openEdit}
+          />
+        ) : (
+          <EditProfileScreen
+            draftNickname={draftNickname}
+            setDraftNickname={setDraftNickname}
+            draftMemberNo={draftMemberNo}
+            setDraftMemberNo={setDraftMemberNo}
+            photo={photo}
+            initials={initials}
+            fileRef={fileRef}
+            onImageChange={onImageChange}
+            onCancel={() => setScreen("profile")}
+            onSave={saveProfile}
+          />
+        )}
+
+        <BottomNav active="other" />
+      </div>
+    </div>
+  );
+}
+
+function Header({ screen, onBack }) {
+  return (
+    <div className="bg-[#f6c400] h-14 flex items-center justify-center relative shrink-0 border-b border-yellow-500/40">
+      {screen === "edit" && (
+        <button onClick={onBack} className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full hover:bg-black/10">
+          <ChevronLeft size={22} />
+        </button>
+      )}
+      <div className="font-black tracking-tight text-xl text-slate-950">BANDAI TCG+</div>
+    </div>
+  );
+}
+
+function ProfileScreen({ nickname, memberNo, photo, initials, onEdit }) {
+  return (
+    <main className="flex-1 overflow-y-auto bg-slate-100 pb-20">
+      <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-center relative">
+        <h1 className="font-bold text-base">Profile</h1>
+      </div>
+
+      <section className="bg-white mx-3 mt-3 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="px-4 py-5 flex items-center gap-4">
+          <Avatar photo={photo} initials={initials} size="large" />
+          <div className="min-w-0 flex-1">
+            <div className="text-xs text-slate-500 mb-1">Nickname</div>
+            <div className="font-bold text-xl truncate">{nickname}</div>
+            <div className="text-xs text-slate-500 mt-3">Member Number</div>
+            <div className="font-semibold text-slate-800 tracking-wide">{memberNo}</div>
+          </div>
+        </div>
+
+        <div className="px-4 pb-4">
+          <button onClick={onEdit} className="w-full h-11 rounded-lg bg-slate-900 text-white font-bold flex items-center justify-center gap-2 active:scale-[0.99]">
+            <Edit3 size={17} /> Edit Profile
+          </button>
+        </div>
+      </section>
+
+      <section className="mx-3 mt-3 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <InfoRow label="Fair Play Status" value="Normal" />
+        <InfoRow label="Area" value="Japan" />
+        <InfoRow label="Favorite Title" value="ONE PIECE CARD GAME" />
+        <InfoRow label="Language" value="English / Japanese" />
+      </section>
+
+      <section className="mx-3 mt-3 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <MenuRow label="Deck Registration" />
+        <MenuRow label="Match History" />
+        <MenuRow label="Application History" />
+        <MenuRow label="Account Settings" />
+      </section>
+
+      <div className="mx-3 mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 flex gap-2 text-xs text-amber-900">
+        <ShieldAlert size={18} className="shrink-0" />
+        <p>Demo app only. Do not store or display real passwords in this mock screen.</p>
+      </div>
+    </main>
+  );
+}
+
+function EditProfileScreen({ draftNickname, setDraftNickname, draftMemberNo, setDraftMemberNo, photo, initials, fileRef, onImageChange, onCancel, onSave }) {
+  return (
+    <main className="flex-1 overflow-y-auto bg-slate-100 pb-20">
+      <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-center relative">
+        <h1 className="font-bold text-base">Edit Profile</h1>
+      </div>
+
+      <section className="bg-white mx-3 mt-3 rounded-xl shadow-sm border border-slate-200 p-4">
+        <div className="flex flex-col items-center py-2">
+          <button onClick={() => fileRef.current?.click()} className="relative group">
+            <Avatar photo={photo} initials={initials} size="xlarge" />
+            <span className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-[#f6c400] border-2 border-white flex items-center justify-center shadow">
+              <Camera size={18} />
+            </span>
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onImageChange} />
+          <div className="text-xs text-slate-500 mt-3">Tap to change profile photo</div>
+        </div>
+
+        <div className="mt-5 space-y-4">
+          <Field label="Nickname" value={draftNickname} onChange={setDraftNickname} placeholder="Enter nickname" />
+          <Field label="Member Number" value={draftMemberNo} onChange={setDraftMemberNo} placeholder="0000000000" inputMode="numeric" />
+        </div>
+      </section>
+
+      <div className="mx-3 mt-4 grid grid-cols-2 gap-3">
+        <button onClick={onCancel} className="h-12 rounded-lg bg-white border border-slate-300 text-slate-800 font-bold flex items-center justify-center gap-2">
+          <X size={18} /> Cancel
+        </button>
+        <button onClick={onSave} className="h-12 rounded-lg bg-slate-900 text-white font-bold flex items-center justify-center gap-2">
+          <Check size={18} /> Save
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function Field({ label, value, onChange, placeholder, inputMode }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-bold text-slate-600 mb-1.5">{label}</span>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        inputMode={inputMode}
+        className="w-full h-12 rounded-lg border border-slate-300 px-3 text-base font-semibold outline-none focus:ring-2 focus:ring-[#f6c400] focus:border-slate-900 bg-white"
+      />
+    </label>
+  );
+}
+
+function InfoRow({ label, value }) {
+  return (
+    <div className="px-4 py-3 border-b last:border-b-0 border-slate-100 flex items-center justify-between gap-3">
+      <div className="text-sm text-slate-500">{label}</div>
+      <div className="text-sm font-semibold text-slate-900 text-right">{value}</div>
+    </div>
+  );
+}
+
+function MenuRow({ label }) {
+  return (
+    <button className="w-full px-4 py-4 border-b last:border-b-0 border-slate-100 flex items-center justify-between text-left hover:bg-slate-50">
+      <span className="text-sm font-semibold text-slate-800">{label}</span>
+      <span className="text-slate-400">›</span>
+    </button>
+  );
+}
+
+function Avatar({ photo, initials, size }) {
+  const cls = size === "xlarge" ? "w-28 h-28 text-3xl" : size === "large" ? "w-20 h-20 text-2xl" : "w-10 h-10 text-sm";
+  return (
+    <div className={`${cls} rounded-full bg-slate-800 text-white flex items-center justify-center overflow-hidden font-black border border-slate-200 shrink-0`}>
+      {photo ? <img src={photo} alt="Profile" className="w-full h-full object-cover" /> : initials}
+    </div>
+  );
+}
+
+function BottomNav({ active }) {
+  const items = [
+    { key: "home", label: "Home", icon: Home },
+    { key: "search", label: "Search", icon: Search },
+    { key: "events", label: "My Events", icon: CalendarDays },
+    { key: "other", label: "Other", icon: Settings },
+  ];
+
+  return (
+    <nav className="absolute bottom-0 left-0 right-0 h-[74px] bg-white border-t border-slate-200 grid grid-cols-4 pb-3">
+      {items.map((item) => {
+        const Icon = item.icon;
+        const selected = item.key === active;
+        return (
+          <button key={item.key} className="flex flex-col items-center justify-center gap-1">
+            <Icon size={22} className={selected ? "text-slate-950" : "text-slate-400"} />
+            <span className={`text-[10px] font-semibold ${selected ? "text-slate-950" : "text-slate-400"}`}>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
